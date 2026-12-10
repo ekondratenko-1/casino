@@ -14,117 +14,148 @@ def make_bet(balance, amount):
 
 def spin():
     number = random.randint(1, 2)
-
     if number == 1:
         return "even"
-    else:
-        return "odd"
+    return "odd"
 
 
 def random_result():
     number = random.randint(1, 100)
-
     if number <= casino_data.JACKPOT_CHANCE:
         return "jackpot"
-    elif number <= casino_data.JACKPOT_CHANCE + casino_data.LOSING_STREAK_CHANCE:
+    if number <= casino_data.JACKPOT_CHANCE + casino_data.LOSING_STREAK_CHANCE:
         return "losing_streak"
-    else:
-        return "none"
+    return "none"
 
 
-print(casino_data.WELCOME_TEXT)
+def wins(results):
+    return [bet_id for bet_id, result in results.items() if result == 1]
 
-balance = 1000
-wins = 0
-losses = 0
-losing_streak = 0
 
-show_help()
+def add_win(wins_set, bet):
+    wins_set.add(bet)
+    return wins_set
 
-while True:
-    command = input("Введите команду: ")
 
-    if command == "exit":
-        print("Игра завершена.")
-        print("Итоговый баланс:", balance)
-        break
+def net(results):
+    return sum(results.values())
 
-    elif command == "balance":
-        print("Ваш баланс:", balance)
 
-    elif command == "history":
-        print("Победы:", wins)
-        print("Поражения:", losses)
+def bets_upper(bets):
+    return [bet.upper() for bet in bets]
 
-    elif command == "help":
-        show_help()
 
-    elif command.startswith("bet "):
-        rest = command[4:]
-        amount_text, space, bet = rest.partition(" ")
+def main():
+    print(casino_data.WELCOME_TEXT)
 
-        if not space or " " in bet or not amount_text or not bet:
-            print("Ошибка! Формат: bet <сумма> <even/odd>")
-            continue
+    balance = casino_data.START_BALANCE
+    losses_count = 0
+    losing_streak = 0
+    bets = []
+    results = {}
+    wins_set = set()
 
-        if not amount_text.isdigit():
-            print("Ошибка! Сумма должна быть целым положительным числом.")
-            continue
+    show_help()
 
-        amount = int(amount_text)
+    while True:
+        command = input("Введите команду: ").strip()
 
-        if amount <= 0:
-            print("Ставка должна быть больше нуля.")
-            continue
+        if command == "exit":
+            print("Игра завершена.")
+            print("Итоговый баланс:", balance)
+            print("Чистый результат (победы минус поражения):", net(results))
+            break
 
-        if amount > balance:
-            print("Недостаточно средств!")
-            continue
+        elif command == "balance":
+            print("Ваш баланс:", balance)
 
-        if bet != "even" and bet != "odd":
-            print("Ошибка! Ставка должна быть even или odd.")
-            continue
+        elif command == "history":
+            all_bets = [bet_id for bet_id in bets]
+            completed_bets = [bet_id for bet_id in all_bets if bet_id in results]
+            winning_bets = [
+                bet_id for bet_id in all_bets
+                if bet_id in wins_set and results.get(bet_id) == 1
+            ]
+            uppercase_bets = [bet_id.upper() for bet_id in bets]
 
-        balance = make_bet(balance, amount)
+            print("Победы:", len(winning_bets))
+            print("Поражения:", losses_count)
+            print("Всего ставок:", len(completed_bets))
+            print("Список ставок:", all_bets)
+            print("Выигрышные ставки:", wins(results))
+            print("Ставки в верхнем регистре:", uppercase_bets)
 
-        event = "none"
+        elif command == "help":
+            show_help()
 
-        if losing_streak == 0:
-            event = random_result()
+        elif command.startswith("bet "):
+            rest = command[4:]
+            amount_text, space, bet = rest.partition(" ")
 
-        if event == "jackpot":
-            print(casino_data.JACKPOT_TEXT)
+            if not space or " " in bet or not amount_text or not bet:
+                print("Ошибка! Формат: bet <сумма> <even/odd>")
+                continue
 
-        elif event == "losing_streak":
-            print(casino_data.LOSING_STREAK_TEXT)
-            losing_streak = 2
+            if not amount_text.isdigit():
+                print("Ошибка! Сумма должна быть целым положительным числом.")
+                continue
 
-        if losing_streak > 0:
-            if bet == "even":
-                result = "odd"
-            else:
-                result = "even"
+            amount = int(amount_text)
 
-            losing_streak = losing_streak - 1
-        else:
-            result = spin()
+            if amount <= 0:
+                print("Ставка должна быть больше нуля.")
+                continue
 
-        print("Результат:", result)
+            if amount > balance:
+                print("Недостаточно средств!")
+                continue
 
-        if bet == result:
+            if bet not in ("even", "odd"):
+                print("Ошибка! Ставка должна быть even или odd.")
+                continue
+
+            balance = make_bet(balance, amount)
+
+            event = "none"
+            if losing_streak == 0:
+                event = random_result()
+
             if event == "jackpot":
-                balance = balance + amount * 3
-            else:
-                balance = balance + amount * 2
+                print(casino_data.JACKPOT_TEXT)
+            elif event == "losing_streak":
+                print(casino_data.LOSING_STREAK_TEXT)
+                losing_streak = casino_data.LOSING_STREAK_LENGTH
 
-            wins = wins + 1
-            print("Вы выиграли!")
+            if losing_streak > 0:
+                result = "odd" if bet == "even" else "even"
+                losing_streak -= 1
+            else:
+                result = spin()
+
+            print("Результат:", result)
+
+            bet_id = f"bet{len(bets) + 1}"
+            bets.append(bet_id)
+
+            if bet == result:
+                if event == "jackpot":
+                    balance += amount * casino_data.JACKPOT_MULTIPLIER
+                else:
+                    balance += amount * casino_data.WIN_MULTIPLIER
+
+                results[bet_id] = 1
+                add_win(wins_set, bet_id)
+                print("Вы выиграли!")
+            else:
+                results[bet_id] = -1
+                losses_count += 1
+                print("Вы проиграли!")
+
+            print("Текущий баланс:", balance)
 
         else:
-            losses = losses + 1
-            print("Вы проиграли!")
+            print("Неизвестная команда. Попробуйте снова.")
 
-        print("Текущий баланс:", balance)
 
-    else:
-        print("Неизвестная команда. Попробуйте снова.")
+if __name__ == "__main__":
+    main()

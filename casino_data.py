@@ -1,8 +1,10 @@
 WELCOME_TEXT = "Добро пожаловать в казино «Удача»!"
 HELP_TEXT = "Команды: bet <сумма> <even/odd>, balance, history, help, exit"
-
+START_BALANCE = 1000
 JACKPOT_CHANCE = 5
 LOSING_STREAK_CHANCE = 10
-
+JACKPOT_MULTIPLIER = 3
+WIN_MULTIPLIER = 2
+LOSING_STREAK_LENGTH = 2
 JACKPOT_TEXT = "ДЖЕКПОТ! Выигрыш увеличен!"
 LOSING_STREAK_TEXT = "Началась серия проигрышей!"
